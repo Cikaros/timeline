@@ -14,6 +14,7 @@ import { renderCalendar } from './calendar/render.js'
 import { positionHeartToCount, burstHearts } from './animations/heart.js'
 import { showNotePopup } from './components/note-popup.js'
 import { showPrompt, showMultiPrompt, showConfirm, showAlert } from './components/prompt-modal.js'
+import { exportPoster } from './export/export.js'
 
 /**
  * 计算两个日期之间的天数
@@ -678,7 +679,11 @@ async function createApp() {
           </div>
           <div class="story-actions">
             <button class="btn" id="celebrate">为她点个心</button>
-            <button class="btn ghost" id="set-first" style="margin-left:10px">设初次见面</button>
+            <button class="btn ghost" id="set-first">设初次见面</button>
+          </div>
+          <div class="story-export">
+            <button class="btn ghost" id="export-png">导出图片</button>
+            <button class="btn ghost" id="export-pdf">导出海报</button>
           </div>
         </div>
 
@@ -709,6 +714,8 @@ function bindEvents(signal) {
   const accountsEntryBtn = document.getElementById('accounts-entry')
   const celebrateBtn = document.getElementById('celebrate')
   const setFirstBtn = document.getElementById('set-first')
+  const exportPngBtn = document.getElementById('export-png')
+  const exportPdfBtn = document.getElementById('export-pdf')
   const changePassBtn = document.getElementById('change-pass')
   const logoutBtn = document.getElementById('logout')
 
@@ -928,6 +935,28 @@ function bindEvents(signal) {
       }
     }
   })
+
+  // 导出海报（PNG / PDF）
+  async function runExport(kind) {
+    const state = getState()
+    const buttons = [exportPngBtn, exportPdfBtn]
+    buttons.forEach(b => { b.disabled = true })
+    try {
+      await exportPoster(kind, {
+        meetings: state.meetings,
+        firstMeetingDate: state.firstMeetingDate
+      })
+      showToast(kind === 'pdf' ? '海报已导出' : '图片已导出')
+    } catch (err) {
+      console.error(err)
+      showToast('导出失败，请重试', 'error')
+    } finally {
+      buttons.forEach(b => { b.disabled = false })
+    }
+  }
+
+  exportPngBtn.addEventListener('click', () => runExport('png'), { signal })
+  exportPdfBtn.addEventListener('click', () => runExport('pdf'), { signal })
 
   // 修改密码
   changePassBtn.addEventListener('click', async () => {

@@ -93,6 +93,18 @@ proxy_set_header X-Forwarded-Proto $scheme;
 - CalDAV 双向同步（提供见面、旅行、约会、纪念日、生日日历集合）
 - 响应式设计（适配 PC 和移动端）
 - 心形 SVG favicon
+- 海报式导出：一键导出分享图片与 PDF（见下方“导出”）
+
+## 导出
+
+在“我们的故事”面板点击“导出图片”或“导出海报”，浏览器会直接下载一张竖版海报；文件名分别为 `timeline-YYYY-MM-DD.png` 与 `timeline-YYYY-MM-DD.pdf`。两种输出共用同一套排版（顶部小标、标题、副标题、主视觉心形、数据行、分类图例、足迹热力图、最近备注、页脚）。
+
+- **PNG**：1080 × 1440 像素（3:4），适合手机分享。
+- **PDF**：单页 A4 竖版（595.28 × 841.89 pt）；整页满版、无页边距、无页眉页脚。海报按 300 DPI 渲染成 2480 × 3508 像素，以 JPEG（质量 0.9、`DCTDecode`）嵌入。
+
+PDF 由代码直接生成（PDF 1.4：catalog、pages、page、image XObject、content stream、info，xref 字节偏移精确），不引入任何第三方依赖。导出全程在浏览器本地完成，不产生网络请求。
+
+海报放不下时按固定顺序降级：先压缩块间距，再缩小热力图格子和心形，最后才减少显示的备注条数和年数。被省掉的年份会在热力图下方注明“另有 N 年的记录”。
 
 ## API 接口
 
@@ -193,6 +205,12 @@ timeline/
 │   │   │   └── login.js    # 登录界面
 │   │   ├── calendar/
 │   │   │   └── render.js   # 日历渲染 (今日高亮, 滑动切换)
+│   │   ├── export/
+│   │   │   ├── poster-model.js   # 海报数据模型 (纯函数)
+│   │   │   ├── poster-layout.js  # 海报排版 (纯函数)
+│   │   │   ├── poster-draw.js    # Canvas 2D 绘制
+│   │   │   ├── pdf-writer.js     # PDF 字节生成 (纯函数)
+│   │   │   └── export.js         # PNG/PDF 导出与下载
 │   │   ├── animations/
 │   │   │   └── heart.js    # 心形动画 (心跳, 涟漪, 飘心)
 │   │   ├── components/
@@ -260,5 +278,4 @@ Schema 通过 `api/db/migrations.js` 版本化迁移管理，新增迁移需追�
 
 ## 计划功能
 
-1. 统计图表：日期分布热力图、每月见面次数折线图
-2. 分享功能：生成见面天数分享卡片、导出见面记录 PDF
+1. 统计图表：每月见面次数折线图
