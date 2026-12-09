@@ -11,6 +11,7 @@ import { showToast } from './utils/ui.js'
 import { getState, setState } from './state.js'
 import { showLogin } from './auth/login.js'
 import { renderCalendar } from './calendar/render.js'
+import { meetingsForDate } from './calendar/day-meetings.js'
 import { positionHeartToCount, burstHearts } from './animations/heart.js'
 import { showNotePopup } from './components/note-popup.js'
 import { showPrompt, showMultiPrompt, showConfirm, showAlert } from './components/prompt-modal.js'
@@ -84,24 +85,21 @@ async function render(reload = true, preloadedSettings = null) {
     // 渲染日历（传递 signal 以便清理事件监听器）
     renderCalendar((dateStr) => {
       const currentState = getState()
-      const meeting = currentState.meetings.find(m => m.date === dateStr)
+      // 同一天可能有多个分类的记录，弹窗里通过分类切换分别编辑
+      const dayMeetings = meetingsForDate(currentState.meetings, dateStr)
       showNotePopup(
         dateStr,
-        meeting,
+        dayMeetings,
         // 保存回调
-        async ({ note, category }) => {
-          try {
-            if (meeting) {
-              await meetingsAPI.updateNote(meeting.id, note, category)
-              showToast('记录已保存')
-            } else if (note) {
-              await meetingsAPI.create(dateStr, note, category)
-              showToast('已添加记录')
-            }
-            document.dispatchEvent(new CustomEvent('meetings:changed'))
-          } catch (e) {
-            showToast('操作失败', 'error')
+        async ({ note, category, meeting }) => {
+          if (meeting) {
+            await meetingsAPI.updateNote(meeting.id, note, category)
+            showToast('记录已保存')
+          } else if (note) {
+            await meetingsAPI.create(dateStr, note, category)
+            showToast('已添加记录')
           }
+          document.dispatchEvent(new CustomEvent('meetings:changed'))
         },
         // 删除回调
         async (id) => {

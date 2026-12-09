@@ -32,6 +32,7 @@ export const statements = {
   getMeetings: 'SELECT id, date, note, category, created_at FROM meetings ORDER BY date DESC, id DESC LIMIT ? OFFSET ?',
   getMeetingsByCategory: 'SELECT id, date, note, category, created_at FROM meetings WHERE category = ? ORDER BY date DESC, id DESC LIMIT ? OFFSET ?',
   getMeetingByDate: 'SELECT id FROM meetings WHERE date = ? AND category = ?',
+  getMeetingById: 'SELECT id, date, note, category FROM meetings WHERE id = ?',
   insertMeeting: 'INSERT INTO meetings (date, note, uid, updated_at, category) VALUES (?, ?, ?, ?, ?)',
   updateMeetingNote: 'UPDATE meetings SET note = ?, category = ?, updated_at = ? WHERE id = ?',
   deleteMeeting: 'DELETE FROM meetings WHERE id = ?',
