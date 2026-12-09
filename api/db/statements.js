@@ -38,8 +38,8 @@ export const statements = {
   getIcsMeetings: 'SELECT id, date, note, uid, updated_at, category FROM meetings WHERE date <= ? ORDER BY date ASC, id ASC',
   getCalDavMeetings: 'SELECT id, date, note, uid, updated_at, category FROM meetings ORDER BY date ASC, id ASC',
   getCalDavMeetingsByCategory: 'SELECT id, date, note, uid, updated_at, category FROM meetings WHERE category = ? ORDER BY date ASC, id ASC',
-  getCalDavMeetingsByUid: 'SELECT id, date, note, uid, updated_at FROM meetings WHERE uid = ? ORDER BY date ASC, id ASC',
-  getCalDavMeetingById: 'SELECT id, date, note, uid, updated_at FROM meetings WHERE id = ?',
+  getCalDavMeetingsByUid: 'SELECT id, date, note, uid, updated_at, category FROM meetings WHERE uid = ? ORDER BY date ASC, id ASC',
+  getCalDavMeetingById: 'SELECT id, date, note, uid, updated_at, category FROM meetings WHERE id = ?',
   deleteMeetingsByUid: 'DELETE FROM meetings WHERE uid = ?',
 
   // 日历订阅相关
