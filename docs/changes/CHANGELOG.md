@@ -19,6 +19,7 @@ timeline 所有重要变更。分组参考 Keep a Changelog，版本号遵循语
 ### Changed
 
 - 同一天可存在多个分类的记录，日历点击后通过分类切换分别编辑
+- 日历的“今天”高亮、初始月份与“在一起天数”固定按 UTC+8 计算（日期存储仍为 UTC）
 - `README.md` 数据库章节改为按 schema v5 描述，并链接 `docs/DATABASE.md`
 - 重写 `docs/DATABASE.md`：补齐 v1–v5 迁移、5 张业务表、索引与语句约束
 - CI 的 Bun 版本与 Docker 基础镜像对齐（1.4.2）
@@ -35,7 +36,7 @@ timeline 所有重要变更。分组参考 Keep a Changelog，版本号遵循语
 ### Docs
 
 - 补充 CalDAV `href` 使用绝对路径的规范说明（RFC 4918 §8.3）
-- 新增 ADR-0001 至 ADR-0004 并建立索引
+- 新增 ADR-0001 至 ADR-0005 并建立索引
 - 新增 `docs/quality/ACCEPTANCE.md` 与 `docs/quality/RISK-REGISTER.md`
 
 ## [0.1.0] - 2026-09-02

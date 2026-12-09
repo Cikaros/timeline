@@ -28,7 +28,7 @@ bun run build
 | FR-1 登录与会话 | 单元测试 + API 冒烟 | `api/services/users.service.test.js`；登录 → 未改密访问返回 403 → 改密后返回 200 |
 | FR-2 账号管理 | 单元测试 + API 冒烟 | `users.service.test.js`（最多 2 个账号、管理员不可删、改密后旧会话 401） |
 | FR-3 见面记录 | 单元测试 + API 冒烟 | `api/services/meetings.service.test.js`、`web/src/calendar/day-meetings.test.js`；同日多分类可分别编辑，分类冲突返回 409 |
-| FR-4 统计与日历视图 | 手动检查 | 日历切换月份、统计数与 `GET /api/meetings` 一致 |
+| FR-4 统计与日历视图 | 手动检查 + 单元测试 | 日历切换月份、统计数与 `GET /api/meetings` 一致；`dateParser.test.js` 覆盖 UTC+8 的“今天”边界 |
 | FR-5 日历订阅 | 路由测试 + API 冒烟 | `api/routes/subscriptions.test.js`；账号 B 操作账号 A 的订阅返回 404 |
 | FR-6 CalDAV | 服务测试 + 路由测试 | `api/services/caldav.service.test.js`、`api/routes/caldav.test.js`；PUT/GET/REPORT/DELETE 全链路 |
 | FR-7 导出 | 纯函数单元测试 + 浏览器手测 | `web/src/export/*.test.js`；PNG/PDF 下载与离线导出 |
@@ -38,6 +38,7 @@ bun run build
 
 | 项 | 缺陷 | 验收标准 | 状态 |
 |----|------|----------|------|
+| 8 | “今天”按 UTC 计算，凌晨时段可能高亮前一天 | “今天”高亮、初始月份、天数统计使用固定 UTC+8；边界测试通过 | 已修复 |
 | 9 | 同日多分类只显示第一条 | 点击日期可切换分类分别编辑；纯函数测试覆盖按日期取多条记录 | 已修复 |
 | 16 | CalDAV 写入 category 缺失导致回读失败、数据半提交 | PUT 返回 201/204；写入与回读同事务；回读失败整体回滚 | 已修复 |
 | 38 | CalDAV `<D:href>` 使用绝对路径被误判为不合规 | 文档与 ADR 说明 RFC 4918 §8.3 允许 path-absolute，客户端按 RFC 3986 解析 | 已修复（文档澄清，无需改代码） |

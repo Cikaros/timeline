@@ -9,6 +9,7 @@
 | [ADR-0002](adr-0002-scoped-ownership-404.md) | 资源归属用限定查询，越权统一返回 404 | 已接受 | 2026-12-09 |
 | [ADR-0003](adr-0003-session-rotation-all.md) | 修改密码后终止该账号的全部会话 | 已接受 | 2026-12-09 |
 | [ADR-0004](adr-0004-meeting-category-unique-409.md) | 见面记录按 (date, category) 唯一，冲突返回 409 | 已接受 | 2026-12-09 |
+| [ADR-0005](adr-0005-today-utc8.md) | 日历“今天”固定使用 UTC+8 | 已接受 | 2026-12-09 |
 
 ## 状态说明
 

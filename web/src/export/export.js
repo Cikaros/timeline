@@ -6,6 +6,7 @@ import { buildPosterModel } from './poster-model.js'
 import { computePosterLayout } from './poster-layout.js'
 import { drawPoster } from './poster-draw.js'
 import { buildPdf } from './pdf-writer.js'
+import { toDisplayDate } from '../utils/dateParser.js'
 
 export const PNG_WIDTH = 1080
 export const PNG_HEIGHT = 1440
@@ -44,7 +45,7 @@ function canvasToBlob(canvas, type, quality) {
 }
 
 function todayLabel() {
-  const d = new Date()
+  const d = toDisplayDate()
   const z = v => String(v).padStart(2, '0')
   return `${d.getUTCFullYear()}-${z(d.getUTCMonth() + 1)}-${z(d.getUTCDate())}`
 }
@@ -95,7 +96,7 @@ export function downloadBlob(blob, filename) {
  * @param {object} data
  */
 export async function exportPoster(kind, data) {
-  const model = buildPosterModel(data, new Date())
+  const model = buildPosterModel(data, toDisplayDate())
   const dateLabel = todayLabel()
   if (kind === 'png') {
     const blob = await exportPosterPng(model)

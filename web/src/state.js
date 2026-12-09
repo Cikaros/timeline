@@ -1,8 +1,13 @@
+import { toDisplayDate } from './utils/dateParser.js'
+
+// 初始展示月份按 UTC+8 的“今天”确定
+const initialToday = toDisplayDate()
+
 const appState = {
   meetings: [],
   total: 0,
-  calYear: new Date().getUTCFullYear(),
-  calMonth: new Date().getUTCMonth(),
+  calYear: initialToday.getUTCFullYear(),
+  calMonth: initialToday.getUTCMonth(),
   firstMeetingYear: null,
   firstMeetingDate: null,
   subscriptions: [],

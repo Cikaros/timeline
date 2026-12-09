@@ -1,7 +1,7 @@
 // src/calendar/render.js
 import { getState } from '../state.js'
 import { CALENDAR_DEBOUNCE } from '../utils/constants.js'
-import { formatDateObj } from '../utils/dateParser.js'
+import { formatDateObj, toDisplayDate } from '../utils/dateParser.js'
 import { sortMeetingsByCategory, categoryLabels } from './day-meetings.js'
 
 /**
@@ -25,7 +25,8 @@ export function renderCalendar(onDateClick, signal) {
   }
   const dateSet = new Set(meetingMap.keys())
 
-  const today = new Date()
+  // “今天”按展示时区（UTC+8）计算，避免凌晨时段高亮到前一天
+  const today = toDisplayDate(new Date())
   const todayStr = formatDateObj(today)
   const firstDayUtc = new Date(Date.UTC(appState.calYear, appState.calMonth, 1))
   const daysInMonth = new Date(Date.UTC(appState.calYear, appState.calMonth + 1, 0)).getUTCDate()

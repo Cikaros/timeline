@@ -1,5 +1,5 @@
 // src/main.js — 应用入口
-import { parseInputToDates, formatDateObj } from './utils/dateParser.js'
+import { parseInputToDates, formatDateObj, toDisplayDate } from './utils/dateParser.js'
 import {
   meetingsAPI,
   settingsAPI,
@@ -115,7 +115,7 @@ async function render(reload = true, preloadedSettings = null) {
     renderSubscriptions()
 
     if (state.firstMeetingDate) {
-      const days = Math.max(0, daysBetween(state.firstMeetingDate, new Date()))
+      const days = Math.max(0, daysBetween(state.firstMeetingDate, toDisplayDate()))
       document.getElementById('days-counter').textContent = `${days} 天`
     } else {
       document.getElementById('days-counter').textContent = '0 天'

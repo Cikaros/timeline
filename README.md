@@ -97,6 +97,8 @@ proxy_set_header X-Forwarded-Proto $scheme;
 - 心形 SVG favicon
 - 海报式导出：一键导出分享图片与 PDF（见下方“导出”）
 
+日期存储统一使用 UTC；日历中的“今天”高亮、初始月份与“在一起天数”按固定 UTC+8 计算。
+
 ## 导出
 
 在“我们的故事”面板点击“导出图片”或“导出海报”，浏览器会直接下载一张竖版海报；文件名分别为 `timeline-YYYY-MM-DD.png` 与 `timeline-YYYY-MM-DD.pdf`。两种输出共用同一套排版（顶部小标、标题、副标题、主视觉心形、数据行、分类图例、足迹热力图、最近备注、页脚）。

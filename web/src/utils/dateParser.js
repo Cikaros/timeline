@@ -9,6 +9,23 @@ export function formatDateObj(d) {
   return toISODate(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate())
 }
 
+// 日历展示固定使用 UTC+8（无夏令时），与后端按 UTC 存储的日期解耦。
+export const DISPLAY_UTC_OFFSET_HOURS = 8
+
+/**
+ * 把时间点平移到展示时区；之后用 getUTC* 读取得到该时区的墙上时间。
+ */
+export function toDisplayDate(date = new Date(), offsetHours = DISPLAY_UTC_OFFSET_HOURS) {
+  return new Date(date.getTime() + offsetHours * 60 * 60 * 1000)
+}
+
+/**
+ * 展示时区下的“今天”，格式 YYYY-MM-DD。
+ */
+export function todayInDisplayZone(now = new Date(), offsetHours = DISPLAY_UTC_OFFSET_HOURS) {
+  return formatDateObj(toDisplayDate(now, offsetHours))
+}
+
 function isValidCalendarDate(y, m, d) {
   const dt = new Date(Date.UTC(y, m - 1, d))
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d

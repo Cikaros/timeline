@@ -53,6 +53,7 @@ Run `dev` and `api` simultaneously during development. No lint command exists.
 
 - `MAX_RANGE_DAYS = 366`, `MAX_TOTAL_DATES = 366`.
 - All date handling uses UTC (`Date.UTC`, `getUTC*`) — never use local-time methods.
+- Exception: the calendar's notion of "today" (highlight, initial month, days counter, export filename/poster) is computed with a fixed UTC+8 offset via `toDisplayDate()`; do not use the browser's local time zone.
 - `isValidCalendarDate()` rejects impossible dates like Feb 31.
 
 ## Commit & PR Guidelines

@@ -2,7 +2,10 @@ import { describe, expect, test } from 'bun:test'
 import {
   normalizeDateString,
   parseInputToDates,
-  iterateDateRange
+  iterateDateRange,
+  toDisplayDate,
+  todayInDisplayZone,
+  DISPLAY_UTC_OFFSET_HOURS
 } from './dateParser.js'
 
 describe('normalizeDateString', () => {
@@ -54,5 +57,34 @@ describe('iterateDateRange', () => {
 
   test('accepts a 366-day leap-year range', () => {
     expect(iterateDateRange('2024-01-01', '2024-12-31')).toHaveLength(366)
+  })
+})
+
+describe('display time zone (UTC+8)', () => {
+  test('uses UTC+8 by default', () => {
+    expect(DISPLAY_UTC_OFFSET_HOURS).toBe(8)
+  })
+
+  test('shifts the instant without changing the timestamp', () => {
+    const now = new Date('2026-12-09T15:59:59.000Z')
+    expect(toDisplayDate(now).getTime()).toBe(now.getTime() + 8 * 60 * 60 * 1000)
+  })
+
+  test('keeps the same day before the 16:00Z boundary', () => {
+    expect(todayInDisplayZone(new Date('2026-12-09T15:59:59.000Z'))).toBe('2026-12-09')
+  })
+
+  test('advances the day at the 16:00Z boundary', () => {
+    expect(todayInDisplayZone(new Date('2026-12-09T16:00:00.000Z'))).toBe('2026-12-10')
+    expect(todayInDisplayZone(new Date('2026-12-09T17:30:00.000Z'))).toBe('2026-12-10')
+  })
+
+  test('rolls over month and year boundaries', () => {
+    expect(todayInDisplayZone(new Date('2026-12-31T16:00:00.000Z'))).toBe('2027-01-01')
+  })
+
+  test('supports an explicit offset', () => {
+    expect(todayInDisplayZone(new Date('2026-12-09T16:00:00.000Z'), 0)).toBe('2026-12-09')
+    expect(todayInDisplayZone(new Date('2026-12-09T16:00:00.000Z'), -4)).toBe('2026-12-09')
   })
 })
