@@ -48,7 +48,11 @@ export const subscriptionsController = {
       return errorResponse(result.error.issues[0].message, 400, corsHeaders)
     }
 
-    const subscription = updateSubscription(id, result.data)
+    const subscription = updateSubscription(
+      id,
+      result.data,
+      getCurrentUser(req)?.userId
+    )
     if (!subscription) {
       return errorResponse('订阅不存在', 404, corsHeaders)
     }
@@ -57,7 +61,7 @@ export const subscriptionsController = {
 
   remove(req, id) {
     const corsHeaders = getCorsHeaders(req)
-    const deleted = deleteSubscription(id)
+    const deleted = deleteSubscription(id, getCurrentUser(req)?.userId)
     if (!deleted) {
       return errorResponse('订阅不存在', 404, corsHeaders)
     }

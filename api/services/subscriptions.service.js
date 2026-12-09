@@ -47,26 +47,41 @@ export function createSubscription(name = '手机日历', userId = null, depende
 
 /**
  * 更新订阅链接
+ *
+ * `userId` 必须由调用方从已验证的会话中取得；更新语句带 `user_id` 条件，
+ * 因此只能修改当前账号自己的订阅，避免跨账号越权。
  */
-export function updateSubscription(id, updates, dependencies = {}) {
+export function updateSubscription(id, updates, userId, dependencies = {}) {
   const { prepared } = dependencies
   const statements = prepared || preparedStatements
+  if (!userId) return null
+
   const row = statements.getCalendarSubscriptionById.get(id)
   if (!row) return null
 
   const name = updates.name ?? row.name
   const enabled = updates.enabled === undefined ? row.enabled : Number(updates.enabled)
-  statements.updateCalendarSubscription.run(name, enabled, Date.now(), id)
+  const result = statements.updateCalendarSubscriptionForUser.run(
+    name,
+    enabled,
+    Date.now(),
+    id,
+    userId
+  )
+  if (result.changes === 0) return null
   return normalizeSubscription(statements.getCalendarSubscriptionById.get(id))
 }
 
 /**
  * 删除订阅链接
+ *
+ * 同样按 `user_id` 限定，非本人订阅一律视为不存在。
  */
-export function deleteSubscription(id, dependencies = {}) {
+export function deleteSubscription(id, userId, dependencies = {}) {
   const { prepared } = dependencies
   const statements = prepared || preparedStatements
-  return statements.deleteCalendarSubscription.run(id).changes > 0
+  if (!userId) return false
+  return statements.deleteCalendarSubscriptionForUser.run(id, userId).changes > 0
 }
 
 /**
