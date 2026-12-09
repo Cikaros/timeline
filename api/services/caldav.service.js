@@ -771,6 +771,7 @@ async function putEvent(req, username, uid, category, dependencies = {}) {
   }
 
   const now = Date.now()
+  let saved = null
   const save = database.transaction(() => {
     if (existing) {
       for (const id of existing.ids) {
@@ -781,10 +782,15 @@ async function putEvent(req, username, uid, category, dependencies = {}) {
     for (const date of parsed.dates) {
       statements.insertMeeting.run(date, parsed.note, parsed.uid, now, category)
     }
+
+    // 回读放在同一事务内：一旦回读失败就回滚，避免“接口报错但数据已写入”。
+    saved = getEventByUid(parsed.uid, dependencies, category)
+    if (!saved) {
+      throw new Error('CalDAV 事件写入后无法回读')
+    }
   })
   save()
 
-  const saved = getEventByUid(parsed.uid, dependencies, category)
   return new Response(null, {
     status: existing ? 204 : 201,
     headers: {

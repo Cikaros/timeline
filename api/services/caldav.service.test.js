@@ -81,6 +81,47 @@ describe('CalDAV service', () => {
     expect(parsed.dates).toEqual(['2026-09-10'])
   })
 
+  test('rolls back the insert when the saved event cannot be read back', async () => {
+    const { database, prepared } = createTestDb()
+    const passwordHash = await Bun.password.hash('secret')
+    prepared.insertUser = database.prepare(
+      'INSERT INTO users (username, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)'
+    )
+    prepared.insertUser.run('owner', passwordHash, 1, 1)
+
+    const failing = {
+      ...prepared,
+      getCalDavMeetingsByUid: database.prepare(
+        'SELECT id, date, note, uid, updated_at, category FROM meetings WHERE 0'
+      )
+    }
+
+    const body = [
+      'BEGIN:VCALENDAR',
+      'BEGIN:VEVENT',
+      'UID:rollback@timeline',
+      'SUMMARY:旅行：回滚测试',
+      'DTSTART;VALUE=DATE:20260401',
+      'DTEND;VALUE=DATE:20260402',
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ].join('\r\n')
+
+    await expect(
+      handleCalDav(
+        new Request('http://localhost/caldav/calendars/owner/travel/rollback%40timeline.ics', {
+          method: 'PUT',
+          headers: { ...basicAuth(), 'Content-Type': 'text/calendar' },
+          body
+        }),
+        { method: 'PUT', pathname: '/caldav/calendars/owner/travel/rollback%40timeline.ics' },
+        { db: database, prepared: failing }
+      )
+    ).rejects.toThrow('无法回读')
+
+    expect(database.prepare('SELECT COUNT(*) AS count FROM meetings').get().count).toBe(0)
+  })
+
   test('supports discovery, creation, update and deletion', async () => {
     const { database, prepared } = createTestDb()
     const passwordHash = await Bun.password.hash('secret')
