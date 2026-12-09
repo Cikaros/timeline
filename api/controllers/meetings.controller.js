@@ -5,7 +5,8 @@ import {
   getMeetings,
   insertMeetings,
   updateMeetingNote,
-  deleteMeeting
+  deleteMeeting,
+  isMeetingCategoryConflict
 } from '../services/meetings.service.js'
 import { createMeetingsSchema, updateNoteSchema } from '../validators/meetings.validator.js'
 
@@ -47,11 +48,19 @@ export const meetingsController = {
       return errorResponse(result.error.issues[0].message, 400, corsHeaders)
     }
 
-    const changes = updateMeetingNote(
-      id,
-      result.data.note,
-      result.data.category || 'meetings'
-    )
+    let changes
+    try {
+      changes = updateMeetingNote(
+        id,
+        result.data.note,
+        result.data.category || 'meetings'
+      )
+    } catch (error) {
+      if (isMeetingCategoryConflict(error)) {
+        return errorResponse(error.message, 409, corsHeaders)
+      }
+      throw error
+    }
     if (changes === 0) {
       return errorResponse('记录不存在', 404, corsHeaders)
     }

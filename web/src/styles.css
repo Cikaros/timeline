@@ -546,6 +546,15 @@ input[type="date"]{ padding:8px 10px }
   margin:8px 0 4px;
   line-height:1.5;
 }
+.modal-hint{
+  font-size:12px;
+  color:var(--muted);
+  margin-top:4px;
+  line-height:1.5;
+}
+.modal-select + .modal-textarea{
+  margin-top:10px;
+}
 
 /* 账号管理弹窗：保持与订阅面板同一套卡片语言 */
 .account-modal-overlay{

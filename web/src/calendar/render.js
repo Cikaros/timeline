@@ -2,6 +2,7 @@
 import { getState } from '../state.js'
 import { CALENDAR_DEBOUNCE } from '../utils/constants.js'
 import { formatDateObj } from '../utils/dateParser.js'
+import { sortMeetingsByCategory, categoryLabels } from './day-meetings.js'
 
 /**
  * 渲染日历
@@ -128,11 +129,15 @@ export function renderCalendar(onDateClick, signal) {
 
     if (dateSet.has(dateStr)) {
       td.classList.add('has-meeting')
-      const dayMeetings = meetingMap.get(dateStr)
+      // 同一天可能有多条不同分类的记录，按分类顺序取第一条作为主色
+      const dayMeetings = sortMeetingsByCategory(meetingMap.get(dateStr) || [])
       const primaryCategory = dayMeetings[0]?.category || 'meetings'
       td.classList.add(`category-${primaryCategory}`)
       td.style.setProperty('--event-color', dayMeetings[0]?.color || 'var(--accent)')
       if (dayMeetings.some(meeting => meeting.note)) td.classList.add('has-note')
+      if (dayMeetings.length > 1) {
+        td.title = `当日有 ${dayMeetings.length} 条记录：${categoryLabels(dayMeetings).join('、')}`
+      }
     }
 
     if (dateStr === todayStr) td.classList.add('today')
