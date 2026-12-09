@@ -51,7 +51,9 @@ docker compose build --no-cache
 docker compose up -d
 ```
 
-容器将宿主的 `data/timeline.db` 目录挂载到容器内以持久化数据库。
+容器会将宿主机的 `data/` 目录挂载到容器 `/app/data`，用于持久化数据库。
+
+`docker-compose.yml` 中的 `PUBLIC_BASE_URL` 为示例值，部署前需改成实际访问地址；`DEFAULT_PASSWORD` 必须通过环境变量提供，否则容器启动失败。
 
 通过反向代理访问时，请转发真实的公开地址。至少需要：
 
@@ -71,7 +73,7 @@ proxy_set_header X-Forwarded-Proto $scheme;
 | `DB_PATH` | SQLite 数据库路径，默认 `./data/timeline.db` |
 | `SESSION_DURATION` | 会话有效期，单位毫秒，默认 24 小时 |
 | `DEFAULT_PASSWORD` | 首次初始化时使用的密码，新库必须设置 |
-| `PUBLIC_BASE_URL` | 可选的公网源地址，用于覆盖 `Host` / `X-Forwarded-*` 推导结果，并供 CalDAV 发现阶段生成完整 principal URL |
+| `PUBLIC_BASE_URL` | 可选的公网源地址，用于覆盖 `Host` / `X-Forwarded-*` 推导结果并参与 Origin 校验；CalDAV 响应始终返回绝对路径 `href`，不受该变量影响 |
 
 `PUBLIC_BASE_URL` 必须填写浏览器地址栏里的完整 Origin，例如
 `https://timeline.example.com`，不要带路径和结尾斜杠。正常配置代理头后可以不设置。
@@ -117,7 +119,7 @@ PDF 由代码直接生成（PDF 1.4：catalog、pages、page、image XObject、c
 | POST | `/api/logout` | 登出，清除 session |
 | GET | `/api/meetings` | 获取见面记录（需认证） |
 | POST | `/api/meetings` | 添加见面记录（需认证） |
-| POST | `/api/meetings/:id` | 更新某条记录的备注（需认证） |
+| POST | `/api/meetings/:id` | 更新某条记录的备注与分类（需认证） |
 | DELETE | `/api/meetings/:id` | 删除某条记录（需认证） |
 | GET | `/api/settings` | 获取设置（需认证） |
 | POST | `/api/first-meeting` | 设置第一次见面日期（需认证） |
@@ -164,13 +166,25 @@ https://<你的访问地址>/caldav/
 | `/.well-known/caldav` | CalDAV 自动发现入口 |
 | `/caldav/` | CalDAV 服务根路径 |
 | `/caldav/calendars/<username>/` | Timeline 日历主页 |
-| `/caldav/calendars/<username>/timeline/` | Timeline 日历集合 |
+| `/caldav/calendars/<username>/timeline/` | 兼容别名，等价于 `meetings` 集合 |
 
 macOS 自带日历不允许 HTTP 携带 Basic 认证；本地同步必须使用 `bun run cert:dev` 生成证书、`bun run dev:https` 启动 Vite HTTPS 服务，并将 `.certs/localhost-cert.pem` 加入钥匙串信任。CalDAV 字段填：服务器地址 `localhost`、服务器路径 `/caldav/`、端口 `5174`、开启 SSL、关闭 Kerberos v5。
 
 CalDAV 会把 Timeline 的每一天映射为全天事件。客户端新增或修改多日事件时，Timeline 会拆成多天记录；删除事件会删除相同 UID 下的全部日期。仅支持全天事件，不支持重复规则。
 
+CalDAV 响应中的 `<D:href>` 使用绝对路径（path-absolute，例如 `/caldav/calendars/owner/travel/<uid>.ics`），符合 RFC 4918 §8.3 对 `Simple-ref` 的定义，客户端应按 RFC 3986 §5 相对请求 URI 解析。服务端在同一 Multi-Status 响应中保持格式一致，不返回完整 URL，避免反向代理与端口推导造成的不一致。设计依据见 [ADR-0001](docs/decisions/adr-0001-caldav-href-path-absolute.md)。
+
 HTTP Basic Auth 会明文携带密码，请只在 HTTPS 或可信局域网中使用。删除账号后，该账号的 CalDAV 登录立即失效，但见面记录会保留。
+
+## 文档
+
+- [docs/AUTH.md](docs/AUTH.md)：认证与会话机制
+- [docs/DATABASE.md](docs/DATABASE.md)：数据库 schema、迁移与语句约束
+- [docs/requirements/REQUIREMENTS.md](docs/requirements/REQUIREMENTS.md)：已实现需求与验收口径
+- [docs/decisions/README.md](docs/decisions/README.md)：架构决策记录（ADR）
+- [docs/quality/ACCEPTANCE.md](docs/quality/ACCEPTANCE.md)：验收标准
+- [docs/quality/RISK-REGISTER.md](docs/quality/RISK-REGISTER.md)：风险台账
+- [docs/changes/CHANGELOG.md](docs/changes/CHANGELOG.md)：变更记录
 
 ## 项目结构
 
@@ -249,14 +263,18 @@ timeline/
 
 ## 数据库
 
-SQLite 数据库文件 `data/timeline.db`（由程序自动创建和管理）。
+SQLite 数据库文件 `data/timeline.db`（程序启动时自动创建，可用 `DB_PATH` 覆盖），启用 WAL 与外键约束。
 
-表结构:
-- `meetings`: 见面记录（`date` + `category` 唯一, `note`, `created_at`）
+当前 schema 版本为 **v5**，包含 5 张业务表与 1 张迁移日志表：
+
+- `meetings`: 单日见面记录（`date` + `category` 唯一，`note`、`uid`、`updated_at`）；`uid` 用于把 CalDAV 多日事件的每天记录归为同一事件
 - `settings`: 应用设置（`key` PRIMARY KEY, `value`, `updated_at`）
-- `sessions`: 认证会话（`token` PRIMARY KEY, `expires`, `created_at`）
+- `sessions`: 登录会话（`token` 存 SHA-256 摘要，`expires`, `user_id` 外键）
+- `users`: 账号（`username` 唯一，`password_hash`, `role`）
+- `calendar_subscriptions`: 日历订阅链接（`token` 唯一，`enabled`, `access_count`, `user_id` 外键）
+- `_migrations`: 迁移日志（`version`, `description`, `applied_at`）
 
-Schema 通过 `api/db/migrations.js` 版本化迁移管理，新增迁移需追加到 `migrations` 数组。
+字段、索引、预编译语句与迁移历史见 [docs/DATABASE.md](docs/DATABASE.md)。Schema 通过 `api/db/migrations.js` 版本化迁移管理，新增迁移需追加版本号并保持向后兼容。
 
 ## 安全
 
