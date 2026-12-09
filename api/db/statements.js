@@ -51,6 +51,8 @@ export const statements = {
   insertCalendarSubscription: 'INSERT INTO calendar_subscriptions (name, token, enabled, user_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
   assignUnownedCalendarSubscriptions: 'UPDATE OR IGNORE calendar_subscriptions SET user_id = ? WHERE user_id IS NULL',
   updateCalendarSubscription: 'UPDATE calendar_subscriptions SET name = ?, enabled = ?, updated_at = ? WHERE id = ?',
+  updateCalendarSubscriptionForUser: 'UPDATE calendar_subscriptions SET name = ?, enabled = ?, updated_at = ? WHERE id = ? AND user_id = ?',
   deleteCalendarSubscription: 'DELETE FROM calendar_subscriptions WHERE id = ?',
+  deleteCalendarSubscriptionForUser: 'DELETE FROM calendar_subscriptions WHERE id = ? AND user_id = ?',
   touchCalendarSubscription: 'UPDATE calendar_subscriptions SET access_count = access_count + 1, last_accessed_at = ? WHERE id = ?'
 }

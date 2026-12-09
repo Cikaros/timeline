@@ -174,7 +174,7 @@ export async function changeCurrentUserPassword(
   userId,
   currentPassword,
   newPassword,
-  currentToken,
+  _currentToken,
   dependencies = {}
 ) {
   const { db: database = db, prepared } = dependencies
@@ -195,14 +195,9 @@ export async function changeCurrentUserPassword(
   const tokenHash = hashSessionToken(token)
   const expires = Date.now() + CONFIG.SESSION_DURATION
   const rotate = database.transaction(() => {
-    if (currentToken) {
-      statements.deleteSessionsByUserExcept.run(
-        userId,
-        hashSessionToken(currentToken)
-      )
-    } else {
-      statements.deleteSessionsByUser.run(userId)
-    }
+    // 修改密码后所有旧会话都必须失效，包括发起本次修改的会话；
+    // 随后立即签发新会话，并由响应写回新的 Cookie。
+    statements.deleteSessionsByUser.run(userId)
     statements.createSession.run(tokenHash, expires, userId)
   })
   rotate()

@@ -62,4 +62,39 @@ describe('users service', () => {
     expect(deleteAccount(secondAccount.id, { database, prepared })).toBe(true)
     expect(() => deleteAccount(1, { database, prepared })).toThrow('管理员账号不允许删除')
   })
+
+  test('rotating the password invalidates every previous session', async () => {
+    const { CONFIG } = await import('../config/index.js')
+    const { hashPassword, hashSessionToken } = await import('../utils/crypto.js')
+    const { changeCurrentUserPassword, login } = await import('./users.service.js')
+
+    CONFIG.DEFAULT_PASSWORD ||= 'test-initial-password'
+
+    const { database, prepared } = createTestDb()
+    const now = Date.now()
+    prepared.insertUser.run('pwuser', await hashPassword('old-password'), now, now)
+    const user = prepared.getUserByUsername.get('pwuser')
+
+    const first = await login('pwuser', 'old-password', { database, prepared })
+    const second = await login('pwuser', 'old-password', { database, prepared })
+    const sessionCount = () =>
+      database.prepare('SELECT COUNT(*) AS count FROM sessions WHERE user_id = ?').get(user.id).count
+    expect(sessionCount()).toBe(2)
+
+    const rotated = await changeCurrentUserPassword(
+      user.id,
+      'old-password',
+      'new-password',
+      first.token,
+      { database, prepared }
+    )
+
+    const tokens = database
+      .prepare('SELECT token FROM sessions WHERE user_id = ?')
+      .all(user.id)
+      .map(row => row.token)
+    expect(tokens).toEqual([hashSessionToken(rotated.token)])
+    expect(tokens).not.toContain(hashSessionToken(first.token))
+    expect(tokens).not.toContain(hashSessionToken(second.token))
+  })
 })
